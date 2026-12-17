@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABC letter blocks</title>
+<meta name="claude:search" content="A first-learning game for toddlers around two to three years old, with five sets of big blocks: letters with phonics sounds, numbers one to ten with counting, colours, shapes, and animals with their sounds. In Explore, a child taps a block or its picture to hear it spoken and steps through the set. In Find it, the child matches a spoken item to one of two or three blocks and collects stars. Bright toy-block look, large tap targets, spoken audio, no reading needed. Also called an ABC and 123 learning game or preschool matching game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one screen, no scrolling. A row of chunky set buttons for the child, a thin
+   grown-up bar under it, one giant toy block in the middle that is the whole game, and a
+   chunky strip at the bottom. Single sunny theme by choice. */
+:root {
+  color-scheme: light;
+  --sun: #FFD44A;        /* play mat */
+  --sun-deep: #F6BE1E;   /* mat dots */
+  --ink: #1B2452;        /* outlines, text */
+  --paper: #FFFDF5;      /* picture tile, controls */
+  --red: #F4493C;
+  --blue: #2B7BEA;
+  --green: #17A566;
+  --purple: #7C4BEF;
+  --orange: #EE6A14;
+  --font-display: "Fredoka", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--sun) radial-gradient(var(--sun-deep) 12%, transparent 13%) 0 0 / 44px 44px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  display: flex; flex-direction: column;
+  overflow: hidden; overscroll-behavior: none;
+  touch-action: manipulation;
+  user-select: none; -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+button:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
+[hidden] { display: none !important; }
+
+/* ── set picker (for the child) ── */
+.decks { flex: none; display: flex; justify-content: center; gap: 8px; padding: 12px 16px 0; }
+.deck {
+  flex: 1; max-width: 120px; height: 54px; border-radius: 18px;
+  border: 4px solid var(--ink); background: var(--paper); box-shadow: 0 5px 0 var(--ink);
+  font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1;
+  display: grid; place-items: center; transition: transform .09s, box-shadow .09s;
+}
+.deck svg { width: 34px; height: 34px; }
+.deck .emo { font-size: 28px; }
+.deck[aria-pressed="true"] { background: var(--ink); color: var(--paper); transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+
+/* ── grown-up bar ── */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px 6px; flex: none; }
+.seg { display: flex; border: 3px solid var(--ink); border-radius: 999px; background: var(--paper); overflow: hidden; }
+.seg button { padding: 6px 14px; font-weight: 800; font-size: 15px; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:focus-visible { outline-offset: -6px; outline-color: var(--orange); }
+.grow { flex: 1; }
+.pill {
+  height: 40px; min-width: 44px; padding: 0 12px; border: 3px solid var(--ink); border-radius: 999px;
+  background: var(--paper); font-family: var(--font-display); font-weight: 600; font-size: 17px;
+  display: grid; place-items: center;
+}
+.pill svg { width: 22px; height: 22px; }
+.pill[aria-pressed="false"] { background: transparent; opacity: .7; }
+.pill[aria-pressed="false"] .on, .pill[aria-pressed="true"] .off { display: none; }
+
+/* ── stage ── */
+.stage { flex: 1; min-height: 0; container-type: size; }
+.view { height: 100%; display: grid; place-items: center; padding: 8px 16px 16px; }
+
+.tile {
+  width: var(--s); height: var(--s);
+  border: max(4px, calc(var(--s) * .028)) solid var(--ink);
+  border-radius: calc(var(--s) * .17);
+  box-shadow: 0 calc(var(--s) * .055) 0 var(--ink);
+  background: var(--c, var(--paper));
+  display: grid; place-items: center; align-content: center;
+  transition: transform .09s, box-shadow .09s;
+  flex: none; overflow: hidden;
+}
+.tile:active { transform: translateY(calc(var(--s) * .035)); box-shadow: 0 calc(var(--s) * .02) 0 var(--ink); }
+.glyph {
+  font-family: var(--font-display); font-weight: 700; color: #fff;
+  font-size: calc(var(--s) * .72); line-height: 1;
+  text-shadow: 0 calc(var(--s) * .02) 0 rgba(27, 36, 82, .35);
+}
+.glyph.two { font-size: calc(var(--s) * .56); letter-spacing: -.04em; }
+.shape { width: calc(var(--s) * .68); height: calc(var(--s) * .68); fill: #fff; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+.pic { font-size: calc(var(--s) * .48); line-height: 1.1; }
+.pic.big { font-size: calc(var(--s) * .62); }
+.shout { font-family: var(--font-display); font-weight: 700; font-size: calc(var(--s) * .2); line-height: 1.5; color: var(--red); }
+.word { font-family: var(--font-display); font-weight: 600; font-size: calc(var(--s) * .12); line-height: 1.15; padding: 0 4%; text-align: center; }
+.cnt { display: grid; grid-template-columns: repeat(var(--cols), auto); justify-content: center; gap: calc(var(--s) * .015); font-size: calc(var(--s) * var(--f)); }
+.cnt i { font-style: normal; display: inline-block; line-height: 1.15; }
+
+/* explore */
+.pair { --s: min(78cqw, 41cqh); display: flex; flex-direction: column; align-items: center; gap: 4.5cqh; }
+@container (min-aspect-ratio: 11/10) {
+  .pair { --s: min(42cqw, 78cqh); flex-direction: row; gap: 5cqw; }
+}
+
+/* find */
+.find { display: flex; flex-direction: column; align-items: center; gap: 5cqh; width: 100%; }
+.ask {
+  --s: min(20cqh, 26cqw);
+  display: flex; align-items: center; gap: calc(var(--s) * .22);
+  padding: calc(var(--s) * .14) calc(var(--s) * .3) calc(var(--s) * .2);
+  background: var(--paper); border: 4px solid var(--ink); border-radius: 999px; max-width: 100%;
+}
+.ask > svg { width: calc(var(--s) * .5); height: calc(var(--s) * .5); flex: none; }
+.ask .tile { pointer-events: none; }
+.ask .cnt { font-size: calc(var(--s) * .2); }
+.choices { display: flex; justify-content: center; gap: 4cqw; width: 100%; }
+.choices .tile { --s: min(44cqh, calc((100cqw - 32px - (var(--n) - 1) * 4cqw) / var(--n))); }
+.choices .tile.out { opacity: .3; filter: grayscale(1); transform: scale(.88); pointer-events: none; }
+.choices .tile.win { animation: win .9s ease both; z-index: 1; }
+
+/* ── bottom strip ── */
+.foot { flex: none; height: 84px; padding: 0 16px 14px; display: flex; align-items: center; gap: 10px; }
+.round {
+  width: 60px; height: 60px; flex: none; border-radius: 50%;
+  background: var(--paper); border: 4px solid var(--ink); box-shadow: 0 5px 0 var(--ink);
+  display: grid; place-items: center; transition: transform .09s, box-shadow .09s;
+}
+.round:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.round svg { width: 28px; height: 28px; }
+.strip {
+  flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 8px 4px 10px;
+  scrollbar-width: none; scroll-snap-type: x proximity;
+}
+.strip::before, .strip::after { content: ""; margin: auto; }   /* centre short sets, still scroll long ones */
+.strip::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; width: 50px; height: 50px; border-radius: 14px; scroll-snap-align: center;
+  border: 3px solid var(--ink); background: var(--bg, var(--paper));
+  font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1;
+  display: grid; place-items: center;
+}
+.chip svg { width: 30px; height: 30px; fill: currentColor; stroke: none; }
+.chip[aria-current="true"] { background: var(--on, var(--bg)); color: var(--fg, #fff); box-shadow: 0 4px 0 var(--ink); transform: translateY(-4px) scale(1.06); }
+.stars { margin: 0 auto; display: flex; gap: 10px; }
+.stars svg { width: 48px; height: 48px; fill: rgba(27, 36, 82, .14); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.stars svg.got { fill: #fff; animation: pop .45s ease; }
+
+/* ── celebration ── */
+.fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.fx i { position: absolute; width: 16px; height: 16px; border: 2px solid var(--ink); }
+.party {
+  position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 12px;
+  background: rgba(255, 212, 74, .92); font-family: var(--font-display); font-weight: 700;
+}
+.party b { font-size: min(36vw, 36vh); line-height: 1; animation: pop .6s ease; }
+.party span { font-size: min(11vw, 64px); }
+
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@keyframes hop { 0%, 100% { transform: none; } 45% { transform: translateY(-22%) scale(1.3); } }
+@keyframes win { 0% { transform: scale(1) rotate(0); } 30% { transform: scale(1.16) rotate(-6deg); } 60% { transform: scale(1.12) rotate(6deg); } 100% { transform: scale(1.08) rotate(0); } }
+@keyframes wob { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7%); } 75% { transform: translateX(7%); } }
+.bump { animation: pop .4s ease; }
+.hop { animation: hop .5s ease; }
+.wob { animation: wob .3s ease; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<nav class="decks" aria-label="What to play with">
+  <button class="deck" type="button" data-deck="letters" aria-label="Letters">ABC</button>
+  <button class="deck" type="button" data-deck="numbers" aria-label="Numbers and counting">123</button>
+  <button class="deck" type="button" data-deck="colours" aria-label="Colours">
+    <svg viewBox="0 0 34 34" stroke="#1B2452" stroke-width="2"><circle cx="11" cy="12" r="8" fill="#F4493C"/><circle cx="23" cy="12" r="8" fill="#2B7BEA"/><circle cx="17" cy="23" r="8" fill="#FFE14A"/></svg>
+  </button>
+  <button class="deck" type="button" data-deck="shapes" aria-label="Shapes">
+    <svg viewBox="0 0 34 34" fill="currentColor"><path d="M10 4l9 15H1z"/><rect x="18" y="17" width="14" height="14" rx="2"/></svg>
+  </button>
+  <button class="deck" type="button" data-deck="animals" aria-label="Animals"><span class="emo" aria-hidden="true">🐮</span></button>
+</nav>
+
+<header class="bar">
+  <div class="seg" role="group" aria-label="Game">
+    <button id="mode-explore" type="button" aria-pressed="true">Explore</button>
+    <button id="mode-find" type="button" aria-pressed="false">Find it</button>
+  </div>
+  <span class="grow"></span>
+  <button id="phon" class="pill" type="button" aria-pressed="true" aria-label="Phonics: say letter sounds instead of letter names">Phonics</button>
+  <button id="case" class="pill" type="button" aria-label="Switch between capital and small letters">ABC</button>
+  <button id="sound" class="pill" type="button" aria-pressed="true" aria-label="Sound">
+    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>
+  </button>
+</header>
+
+<main class="stage">
+  <!-- Explore: tap the block to hear what it is, tap the picture to hear more -->
+  <section id="explore" class="view">
+    <div class="pair">
+      <button id="main" class="tile" type="button"></button>
+      <button id="picture" class="tile" type="button"></button>
+    </div>
+  </section>
+
+  <!-- Find it: match what is in the bubble to one of the blocks -->
+  <section id="find" class="view" hidden>
+    <div class="find">
+      <button id="ask" class="ask" type="button" aria-label="Hear it again">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+        <span class="tile" id="ask-tile"></span>
+        <span id="ask-extra"></span>
+      </button>
+      <div id="choices" class="choices"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <button id="prev" class="round" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <nav id="strip" class="strip" aria-label="Everything in this set"></nav>
+  <button id="next" class="round" type="button" aria-label="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  <div id="stars" class="stars" role="img" aria-label="Stars collected" hidden></div>
+</footer>
+
+<div id="party" class="party" hidden><b aria-hidden="true">🎉</b><span>Hooray!</span></div>
+<div id="fx" class="fx" aria-hidden="true"></div>
+
+<script>
+/* ── what there is to learn ── */
+// letter, word, picture, phonics sound as a spelling the device voice can read
+const ABC = [
+  ['A','Apple','🍎','ah'],['B','Ball','⚽','buh'],['C','Cat','🐱','kuh'],['D','Dog','🐶','duh'],['E','Elephant','🐘','eh'],
+  ['F','Fish','🐟','fuh'],['G','Grapes','🍇','guh'],['H','Hat','🎩','huh'],['I','Insect','🐛','ih'],['J','Juice','🧃','juh'],
+  ['K','Koala','🐨','kuh'],['L','Lion','🦁','luh'],['M','Moon','🌙','muh'],['N','Nose','👃','nuh'],['O','Octopus','🐙','o'],
+  ['P','Pig','🐷','puh'],['Q','Queen','👸','kwuh'],['R','Rainbow','🌈','ruh'],['S','Sun','☀️','suh'],['T','Train','🚂','tuh'],
+  ['U','Umbrella','☂️','uh'],['V','Van','🚐','vuh'],['W','Whale','🐳','wuh'],['X','Box','📦','ks'],['Y','Yo-yo','🪀','yuh'],
+  ['Z','Zebra','🦓','zuh']
+];
+// number word, thing to count (one), thing to count (many), picture
+const NUM = [
+  ['One','sun','suns','🌞'],['Two','ducks','ducks','🦆'],['Three','fish','fish','🐟'],['Four','cars','cars','🚗'],
+  ['Five','stars','stars','⭐'],['Six','strawberries','strawberries','🍓'],['Seven','balloons','balloons','🎈'],
+  ['Eight','bees','bees','🐝'],['Nine','bananas','bananas','🍌'],['Ten','apples','apples','🍎']
+];
+// colour, paint, something that colour, its picture
+const COL = [
+  ['Red','#F4493C','strawberry','🍓'],['Orange','#FF8A1F','orange','🍊'],['Yellow','#FFE14A','banana','🍌'],
+  ['Green','#17A566','frog','🐸'],['Blue','#2B7BEA','whale','🐳'],['Purple','#7C4BEF','grapes','🍇'],
+  ['Pink','#FF7EB6','flower','🌸'],['Brown','#8B5A2B','bear','🐻'],['Black','#20222B','ant','🐜'],['White','#FFFFFF','cloud','☁️']
+];
+const star5 = 'M50 8l12.3 26.6 29.2 3.5-21.6 20 5.7 28.8L50 72.6 24.4 86.9l5.7-28.8-21.6-20 29.2-3.5z';
+// shape, drawing, something that shape, its picture
+const SHP = [
+  ['Circle','<circle cx="50" cy="50" r="40"/>','ball','⚽'],
+  ['Square','<rect x="13" y="13" width="74" height="74" rx="5"/>','present','🎁'],
+  ['Triangle','<path d="M50 11L92 85H8z"/>','pizza','🍕'],
+  ['Star',`<path d="${star5}"/>`,'','⭐'],
+  ['Heart','<path d="M50 88C20 64 8 46 8 31 8 17 20 9 31 9c9 0 16 5 19 12 3-7 10-12 19-12 11 0 23 8 23 22 0 15-12 33-42 57z"/>','','❤️'],
+  ['Diamond','<path d="M50 6l36 44-36 44-36-44z"/>','kite','🪁'],
+  ['Rectangle','<rect x="6" y="27" width="88" height="46" rx="5"/>','door','🚪'],
+  ['Oval','<ellipse cx="50" cy="50" rx="44" ry="29"/>','egg','🥚']
+];
+// animal, picture, what it says
+const ANI = [
+  ['Cow','🐮','Moo'],['Dog','🐶','Woof'],['Cat','🐱','Meow'],['Duck','🦆','Quack'],['Pig','🐷','Oink'],
+  ['Sheep','🐑','Baa'],['Horse','🐴','Neigh'],['Chicken','🐔','Cluck'],['Frog','🐸','Ribbit'],['Bee','🐝','Buzz'],
+  ['Lion','🦁','Roar'],['Owl','🦉','Hoo hoo'],['Snake','🐍','Hiss'],['Mouse','🐭','Squeak']
+];
+
+const CYCLE = ['--red', '--blue', '--green', '--purple', '--orange'];
+const cyc = i => `var(${CYCLE[i % CYCLE.length]})`;
+const STAR_GOAL = 5;
+const $ = id => document.getElementById(id);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Everything worth keeping across a page update lives here (plain JSON).
+let state = {
+  v: 2, deck: 'letters', mode: 'explore',
+  at: { letters: 0, numbers: 0, colours: 0, shapes: 0, animals: 0 },
+  lower: false, sound: true, phonics: true,
+  stars: 0, level: 2, target: 0, choices: [], out: []
+};
+let locked = false;
+
+const letter = i => state.lower ? ABC[i][0].toLowerCase() : ABC[i][0];
+const glyph = t => `<span class="glyph${String(t).length > 1 ? ' two' : ''}">${t}</span>`;
+const shapeSvg = i => `<svg class="shape" viewBox="0 0 100 100" aria-hidden="true">${SHP[i][1]}</svg>`;
+const cols = n => n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5;
+const counters = i => {
+  const n = i + 1, c = cols(n), f = [0, .5, .3, .22, .18, .15][c];
+  return `<span class="cnt" style="--cols:${c};--f:${f}" aria-hidden="true">${`<i>${NUM[i][3]}</i>`.repeat(n)}</span>`;
+};
+
+/* Each set answers the same questions, so Explore and Find it work the same for all of them.
+   face: what is on the big block · pic/word: the second tile · one: said when the block is tapped
+   more: said when the second tile is tapped · intro: said on arriving · ask/yes/no: Find it lines */
+const DECKS = {
+  letters: {
+    n: ABC.length, colour: cyc, label: i => 'Letter ' + ABC[i][0],
+    face: i => glyph(letter(i)), chip: i => letter(i),
+    pic: i => `<span class="pic" aria-hidden="true">${ABC[i][2]}</span>`, word: i => ABC[i][1],
+    one: i => [(state.phonics ? ABC[i][3] : ABC[i][0]) + '.'],
+    more: i => [ABC[i][1] + '.'],
+    intro: i => state.phonics ? [`The letter ${ABC[i][0]} says, ${ABC[i][3]}.`, ABC[i][1] + '.'] : [ABC[i][0] + '.', ABC[i][1] + '.'],
+    ask: t => state.phonics ? `Find the letter that says, ${ABC[t][3]}.` : `Find the letter ${ABC[t][0]}.`,
+    yes: t => state.phonics ? ['Yes!', `${ABC[t][0]} says, ${ABC[t][3]}.`, ABC[t][1] + '.'] : ['Yes!', ABC[t][0] + '.', ABC[t][1] + '.'],
+    no: (i, t) => state.phonics ? [`That one says, ${ABC[i][3]}.`, `Which one says, ${ABC[t][3]}?`] : [`That is ${ABC[i][0]}.`, `Where is ${ABC[t][0]}?`],
+    clash: (i, t) => ABC[i][3] === ABC[t][3]          // C and K make the same sound
+  },
+  numbers: {
+    n: NUM.length, colour: cyc, label: i => 'Number ' + (i + 1), counts: true,
+    face: i => glyph(i + 1), chip: i => i + 1,
+    pic: counters, word: i => `${NUM[i][0]} ${NUM[i][1]}`,
+    one: i => [NUM[i][0] + '.'],
+    intro: i => [NUM[i][0] + '.', `${NUM[i][0]} ${NUM[i][1]}.`],
+    ask: t => `${NUM[t][0]} ${NUM[t][1]}. Find the number ${NUM[t][0]}.`,
+    askExtra: counters,
+    yes: t => ['Yes!', NUM[t][0] + '.'],
+    no: (i, t) => [`That is ${NUM[i][0]}.`, `Where is ${NUM[t][0]}?`]
+  },
+  colours: {
+    n: COL.length, colour: i => COL[i][1], label: i => COL[i][0], swatch: true,
+    face: () => '', chip: () => '',
+    pic: i => `<span class="pic" aria-hidden="true">${COL[i][3]}</span>`, word: i => COL[i][0],
+    one: i => [COL[i][0] + '.'],
+    more: i => [`${COL[i][0]} ${COL[i][2]}.`],
+    intro: i => [COL[i][0] + '.', `${COL[i][0]} ${COL[i][2]}.`],
+    ask: t => `Find ${COL[t][0]}.`,
+    yes: t => ['Yes!', COL[t][0] + '.', `${COL[t][0]} ${COL[t][2]}.`],
+    no: (i, t) => [`That is ${COL[i][0]}.`, `Where is ${COL[t][0]}?`]
+  },
+  shapes: {
+    n: SHP.length, colour: cyc, label: i => SHP[i][0],
+    face: shapeSvg, chip: shapeSvg,
+    pic: i => `<span class="pic" aria-hidden="true">${SHP[i][3]}</span>`, word: i => SHP[i][0],
+    one: i => [SHP[i][0] + '.'],
+    more: i => [SHP[i][2] ? `The ${SHP[i][2]} is a ${SHP[i][0]}.` : SHP[i][0] + '.'],
+    intro: i => [SHP[i][0] + '.'],
+    ask: t => `Find the ${SHP[t][0]}.`,
+    yes: t => ['Yes!', SHP[t][0] + '.'],
+    no: (i, t) => [`That is a ${SHP[i][0]}.`, `Where is the ${SHP[t][0]}?`]
+  },
+  animals: {
+    n: ANI.length, colour: () => 'var(--paper)', label: i => ANI[i][0], plainChip: true,
+    face: i => `<span class="pic big" aria-hidden="true">${ANI[i][1]}</span>`, chip: i => ANI[i][1],
+    pic: i => `<span class="shout">${ANI[i][2]}!</span>`, word: i => ANI[i][0],
+    one: i => [ANI[i][0] + '.'],
+    more: i => [ANI[i][2] + '!'],
+    intro: i => [ANI[i][0] + '.', `The ${ANI[i][0]} says, ${ANI[i][2]}!`],
+    ask: t => `Find the ${ANI[t][0]}.`,
+    yes: t => ['Yes!', `The ${ANI[t][0]} says, ${ANI[t][2]}!`],
+    no: (i, t) => [`That is the ${ANI[i][0]}.`, `Where is the ${ANI[t][0]}?`]
+  }
+};
+const deck = () => DECKS[state.deck];
+const cur = () => state.at[state.deck];
+
+/* ── sound: spoken words plus little tones ── */
+const lang = /^en/i.test(navigator.language || '') ? navigator.language : 'en-US';
+function say(parts, keepQueue) {
+  if (!state.sound || !('speechSynthesis' in window)) return;
+  try {
+    if (!keepQueue) speechSynthesis.cancel();
+    for (const p of parts) {
+      const u = new SpeechSynthesisUtterance(p);
+      u.lang = lang; u.rate = 0.8; u.pitch = 1.15;
+      speechSynthesis.speak(u);
+    }
+  } catch (e) { /* no voice on this device: the game still works by sight */ }
+}
+let ctx;
+function tones(notes, type = 'sine') {
+  if (!state.sound) return;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    notes.forEach(([f, at, dur]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+    });
+  } catch (e) {}
+}
+const sfx = {
+  tap: () => tones([[520, 0, .12]], 'triangle'),
+  yes: () => tones([[523, 0, .16], [659, .11, .16], [784, .22, .28]], 'triangle'),
+  no: () => tones([[240, 0, .18]]),
+  party: () => tones([[523, 0, .15], [659, .12, .15], [784, .24, .15], [1047, .36, .45]], 'triangle')
+};
+
+function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+/* ── explore ── */
+function buildStrip() {
+  const d = deck();
+  $('strip').replaceChildren(...Array.from({ length: d.n }, (_, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip';
+    b.setAttribute('aria-label', d.label(i));
+    if (d.swatch) { b.style.setProperty('--bg', d.colour(i)); }
+    else if (d.plainChip) { b.style.setProperty('--on', '#fff'); }
+    else { b.style.setProperty('--on', d.colour(i)); }
+    b.addEventListener('click', () => go(i));
+    return b;
+  }));
+}
+function renderExplore() {
+  const d = deck(), i = cur();
+  $('main').style.setProperty('--c', d.colour(i));
+  $('main').setAttribute('aria-label', d.label(i));
+  $('main').innerHTML = d.face(i);
+  $('picture').innerHTML = d.pic(i) + `<span class="word">${d.word(i)}</span>`;
+  const strip = $('strip');
+  [...strip.children].forEach((chip, k) => {
+    chip.innerHTML = d.chip(k);
+    chip.setAttribute('aria-current', k === i);
+  });
+  const c = strip.children[i];
+  strip.scrollTo({ left: c.offsetLeft - strip.clientWidth / 2 + c.offsetWidth / 2, behavior: reduced ? 'auto' : 'smooth' });
+}
+function go(i) {
+  counting++;
+  state.at[state.deck] = (i + deck().n) % deck().n;
+  renderExplore();
+  replay($('main'), 'bump');
+  sfx.tap(); say(deck().intro(cur()));
+}
+// Counting: each thing hops in turn while its number is spoken.
+let counting = 0;
+function countAloud(i) {
+  const run = ++counting, things = [...$('picture').querySelectorAll('.cnt i')];
+  try { speechSynthesis.cancel(); } catch (e) {}
+  things.forEach((el, k) => setTimeout(() => {
+    if (run !== counting) return;
+    replay(el, 'hop'); tones([[440 + k * 45, 0, .12]], 'triangle'); say([NUM[k][0] + '.'], true);
+  }, k * 850));
+  setTimeout(() => { if (run === counting) say([deck().word(i) + '!'], true); }, things.length * 850 + 150);
+}
+
+/* ── find it ── */
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function newRound(speak = true) {
+  const d = deck();
+  let t; do { t = Math.random() * d.n | 0; } while (t === state.target);
+  const others = shuffle([...Array(d.n).keys()].filter(i => i !== t && !(d.clash && d.clash(i, t)))).slice(0, state.level - 1);
+  state.target = t; state.choices = shuffle([t, ...others]); state.out = [];
+  locked = false;
+  renderFind();
+  if (speak) askAloud();
+}
+const askAloud = () => say([deck().ask(state.target)]);
+function renderFind() {
+  const d = deck();
+  $('ask-tile').style.setProperty('--c', d.colour(state.target));
+  $('ask-tile').innerHTML = d.face(state.target);
+  $('ask-extra').innerHTML = d.askExtra ? d.askExtra(state.target) : '';
+  $('ask-extra').hidden = !d.askExtra;
+  const box = $('choices');
+  box.style.setProperty('--n', state.choices.length);
+  box.replaceChildren(...state.choices.map(i => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tile' + (state.out.includes(i) ? ' out' : '');
+    b.style.setProperty('--c', d.colour(i));
+    b.setAttribute('aria-label', d.label(i));
+    b.innerHTML = d.face(i);
+    b.addEventListener('click', () => pick(i, b));
+    return b;
+  }));
+  renderStars();
+}
+function renderStars(justGot) {
+  $('stars').innerHTML = Array.from({ length: STAR_GOAL }, (_, k) =>
+    `<svg viewBox="0 0 24 24" class="${k < state.stars ? 'got' : ''}" ${k < state.stars && k !== justGot ? 'style="animation:none"' : ''}><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>`).join('');
+}
+function pick(i, btn) {
+  if (locked) return;
+  if (i === state.target) {
+    locked = true;
+    btn.classList.add('win');
+    [...$('choices').children].forEach(b => b !== btn && b.classList.add('out'));
+    state.stars++; renderStars(state.stars - 1);
+    confetti(btn, 22);
+    sfx.yes(); say(deck().yes(state.target));
+    const from = state.deck;
+    setTimeout(() => {
+      if (state.deck !== from || state.mode !== 'find') { locked = false; return; }
+      state.stars >= STAR_GOAL ? party() : newRound();
+    }, 2300);
+  } else {
+    // No fail state: the wrong block fades away so the right one is easier to spot.
+    state.out.push(i);
+    replay(btn, 'wob');
+    setTimeout(() => btn.classList.add('out'), 300);
+    sfx.no(); say(deck().no(i, state.target));
+  }
+}
+function party() {
+  $('party').hidden = false;
+  confetti(null, 60);
+  sfx.party(); say(['Hooray! Five stars!']);
+  setTimeout(() => {
+    $('party').hidden = true;
+    state.stars = 0; state.level = Math.min(3, state.level + 1);
+    if (state.mode === 'find') newRound(); else locked = false;
+  }, 2800);
+}
+function confetti(from, n) {
+  if (reduced) return;
+  const r = from ? from.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  for (let k = 0; k < n; k++) {
+    const p = document.createElement('i');
+    p.style.cssText = `left:${x}px;top:${y}px;background:${cyc(k)};border-radius:${k % 2 ? '50%' : '4px'}`;
+    $('fx').append(p);
+    const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * Math.min(innerWidth, innerHeight) * .45;
+    p.animate([
+      { transform: 'translate(-50%,-50%) rotate(0)', opacity: 1 },
+      { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 80}px) rotate(${Math.random() * 720 - 360}deg)`, opacity: 0 }
+    ], { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(.15,.7,.3,1)' }).onfinish = () => p.remove();
+  }
+}
+
+/* ── chrome ── */
+function renderAll() {
+  const find = state.mode === 'find', letters = state.deck === 'letters';
+  $('explore').hidden = find; $('find').hidden = !find;
+  $('prev').hidden = $('next').hidden = $('strip').hidden = find;
+  $('stars').hidden = !find;
+  $('mode-explore').setAttribute('aria-pressed', !find);
+  $('mode-find').setAttribute('aria-pressed', find);
+  $('phon').hidden = $('case').hidden = !letters;
+  $('case').textContent = state.lower ? 'abc' : 'ABC';
+  $('sound').setAttribute('aria-pressed', state.sound);
+  $('phon').setAttribute('aria-pressed', state.phonics);
+  document.querySelectorAll('.deck').forEach(b => b.setAttribute('aria-pressed', b.dataset.deck === state.deck));
+  find ? renderFind() : renderExplore();
+}
+function setMode(m) {
+  counting++;
+  state.mode = m;
+  if (m === 'find') newRound(false);   // deal a round before drawing it
+  renderAll();
+  m === 'find' ? askAloud() : say(deck().intro(cur()));
+}
+function setDeck(name) {
+  counting++;
+  state.deck = name; state.target = -1;
+  buildStrip();
+  if (state.mode === 'find') newRound(false);   // the old round belongs to another set
+  renderAll();
+  sfx.tap();
+  state.mode === 'find' ? askAloud() : say(deck().intro(cur()));
+}
+
+function start(saved) {
+  if (saved && saved.v === 2 && DECKS[saved.deck]) state = { ...state, ...saved, at: { ...state.at, ...saved.at } };
+  buildStrip();
+  if (state.mode === 'find' && !state.choices.length) newRound(false);
+  renderAll();
+
+  document.querySelectorAll('.deck').forEach(b => b.addEventListener('click', () => setDeck(b.dataset.deck)));
+  $('main').addEventListener('click', () => { counting++; replay($('main'), 'bump'); sfx.tap(); say(deck().one(cur())); });
+  $('picture').addEventListener('click', () => {
+    replay($('picture'), 'bump');
+    if (deck().counts) return countAloud(cur());
+    sfx.tap(); say(deck().more(cur()));
+  });
+  $('prev').addEventListener('click', () => go(cur() - 1));
+  $('next').addEventListener('click', () => go(cur() + 1));
+  $('ask').addEventListener('click', () => { replay($('ask'), 'bump'); askAloud(); });
+  $('mode-explore').addEventListener('click', () => setMode('explore'));
+  $('mode-find').addEventListener('click', () => setMode('find'));
+  $('phon').addEventListener('click', () => {
+    state.phonics = !state.phonics; renderAll();
+    state.mode === 'find' ? askAloud() : say(deck().intro(cur()));
+  });
+  $('case').addEventListener('click', () => { state.lower = !state.lower; renderAll(); });
+  $('sound').addEventListener('click', () => {
+    state.sound = !state.sound;
+    if (!state.sound && 'speechSynthesis' in window) speechSynthesis.cancel();
+    renderAll(); sfx.tap();
+  });
+  addEventListener('keydown', e => {
+    if (state.mode !== 'explore') return;
+    if (e.key === 'ArrowRight') go(cur() + 1);
+    if (e.key === 'ArrowLeft') go(cur() - 1);
+  });
+  addEventListener('resize', () => state.mode === 'explore' && renderExplore());
+  window.claude?.hot?.snapshot(() => state);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
