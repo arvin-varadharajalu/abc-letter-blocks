@@ -114,7 +114,8 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
 }
 .ask > svg { width: calc(var(--s) * .5); height: calc(var(--s) * .5); flex: none; }
 .ask .tile { pointer-events: none; }
-.ask .cnt { font-size: calc(var(--s) * .2); }
+.ask .cnt { font-size: calc(var(--s) * .3); }
+.ask > svg:only-child, .ask > svg:has(+ [hidden] + [hidden]) { width: calc(var(--s) * .7); height: calc(var(--s) * .7); }
 .choices { display: flex; justify-content: center; gap: 4cqw; width: 100%; }
 .choices .tile { --s: min(44cqh, calc((100cqw - 32px - (var(--n) - 1) * 4cqw) / var(--n))); }
 .choices .tile.out { opacity: .3; filter: grayscale(1); transform: scale(.88); pointer-events: none; }
@@ -315,7 +316,7 @@ const DECKS = {
     pic: counters, word: i => `${NUM[i][0]} ${NUM[i][1]}`,
     one: i => [NUM[i][0] + '.'],
     intro: i => [NUM[i][0] + '.', `${NUM[i][0]} ${NUM[i][1]}.`],
-    ask: t => `${NUM[t][0]} ${NUM[t][1]}. Find the number ${NUM[t][0]}.`,
+    ask: t => `${NUM[t][0]} ${NUM[t][1]}.`,
     askExtra: counters,
     yes: t => ['Yes!', NUM[t][0] + '.'],
     no: (i, t) => [`That is ${NUM[i][0]}.`, `Where is ${NUM[t][0]}?`]
@@ -327,7 +328,7 @@ const DECKS = {
     one: i => [COL[i][0] + '.'],
     more: i => [`${COL[i][0]} ${COL[i][2]}.`],
     intro: i => [COL[i][0] + '.', `${COL[i][0]} ${COL[i][2]}.`],
-    ask: t => `Find ${COL[t][0]}.`,
+    ask: t => COL[t][0] + '.',
     yes: t => ['Yes!', COL[t][0] + '.', `${COL[t][0]} ${COL[t][2]}.`],
     no: (i, t) => [`That is ${COL[i][0]}.`, `Where is ${COL[t][0]}?`]
   },
@@ -338,7 +339,7 @@ const DECKS = {
     one: i => [SHP[i][0] + '.'],
     more: i => [SHP[i][2] ? `The ${SHP[i][2]} is a ${SHP[i][0]}.` : SHP[i][0] + '.'],
     intro: i => [SHP[i][0] + '.'],
-    ask: t => `Find the ${SHP[t][0]}.`,
+    ask: t => SHP[t][0] + '.',
     yes: t => ['Yes!', SHP[t][0] + '.'],
     no: (i, t) => [`That is a ${SHP[i][0]}.`, `Where is the ${SHP[t][0]}?`]
   },
@@ -349,7 +350,7 @@ const DECKS = {
     one: i => [ANI[i][0] + '.'],
     more: i => [ANI[i][2] + '!'],
     intro: i => [ANI[i][0] + '.', `The ${ANI[i][0]} says, ${ANI[i][2]}!`],
-    ask: t => `Find the ${ANI[t][0]}.`,
+    ask: t => ANI[t][0] + '.',
     yes: t => ['Yes!', `The ${ANI[t][0]} says, ${ANI[t][2]}!`],
     no: (i, t) => [`That is the ${ANI[i][0]}.`, `Where is the ${ANI[t][0]}?`]
   }
@@ -460,6 +461,9 @@ function renderFind() {
   $('ask-tile').innerHTML = d.face(state.target);
   $('ask-extra').innerHTML = d.askExtra ? d.askExtra(state.target) : '';
   $('ask-extra').hidden = !d.askExtra;
+  // The bubble never shows the answer: sound only, or just the things to count for numbers.
+  // With sound switched off there would be nothing to go on, so the block comes back.
+  $('ask-tile').hidden = state.sound;
   const box = $('choices');
   box.style.setProperty('--n', state.choices.length);
   box.replaceChildren(...state.choices.map(i => {
