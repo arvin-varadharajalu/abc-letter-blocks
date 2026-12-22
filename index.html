@@ -233,7 +233,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
 const ABC = [
   ['A','Apple','🍎','ah'],['B','Ball','⚽','buh'],['C','Cat','🐱','kuh'],['D','Dog','🐶','duh'],['E','Elephant','🐘','eh'],
   ['F','Fish','🐟','fuh'],['G','Grapes','🍇','guh'],['H','Hat','🎩','huh'],['I','Insect','🐛','ih'],['J','Juice','🧃','juh'],
-  ['K','Koala','🐨','kuh'],['L','Lion','🦁','luh'],['M','Moon','🌙','muh'],['N','Nose','👃','nuh'],['O','Octopus','🐙','o'],
+  ['K','Koala','🐨','kuh'],['L','Lion','🦁','la'],['M','Moon','🌙','muh'],['N','Nose','👃','nuh'],['O','Octopus','🐙','o'],
   ['P','Pig','🐷','puh'],['Q','Queen','👸','kwuh'],['R','Rainbow','🌈','ruh'],['S','Sun','☀️','suh'],['T','Train','🚂','tuh'],
   ['U','Umbrella','☂️','uh'],['V','Van','🚐','vuh'],['W','Whale','🐳','wuh'],['X','Box','📦','ks'],['Y','Yo-yo','🪀','yuh'],
   ['Z','Zebra','🦓','zuh']
@@ -303,10 +303,10 @@ const DECKS = {
     pic: i => `<span class="pic" aria-hidden="true">${ABC[i][2]}</span>`, word: i => ABC[i][1],
     one: i => [(state.phonics ? ABC[i][3] : ABC[i][0]) + '.'],
     more: i => [ABC[i][1] + '.'],
-    intro: i => state.phonics ? [`The letter ${ABC[i][0]} says, ${ABC[i][3]}.`, ABC[i][1] + '.'] : [ABC[i][0] + '.', ABC[i][1] + '.'],
-    ask: t => state.phonics ? `Find the letter that says, ${ABC[t][3]}.` : `Find the letter ${ABC[t][0]}.`,
-    yes: t => state.phonics ? ['Yes!', `${ABC[t][0]} says, ${ABC[t][3]}.`, ABC[t][1] + '.'] : ['Yes!', ABC[t][0] + '.', ABC[t][1] + '.'],
-    no: (i, t) => state.phonics ? [`That one says, ${ABC[i][3]}.`, `Which one says, ${ABC[t][3]}?`] : [`That is ${ABC[i][0]}.`, `Where is ${ABC[t][0]}?`],
+    intro: i => state.phonics ? [ABC[i][3] + '.', ABC[i][1] + '.'] : [ABC[i][0] + '.', ABC[i][1] + '.'],
+    ask: t => state.phonics ? ABC[t][3] + '.' : `Find the letter ${ABC[t][0]}.`,
+    yes: t => state.phonics ? ['Yes!', ABC[t][3] + '.', ABC[t][1] + '.'] : ['Yes!', ABC[t][0] + '.', ABC[t][1] + '.'],
+    no: (i, t) => state.phonics ? [ABC[t][3] + '.'] : [`That is ${ABC[i][0]}.`, `Where is ${ABC[t][0]}?`],
     clash: (i, t) => ABC[i][3] === ABC[t][3]          // C and K make the same sound
   },
   numbers: {
