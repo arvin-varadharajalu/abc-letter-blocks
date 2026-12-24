@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ABC letter blocks</title>
-<meta name="claude:search" content="A first-learning game for toddlers around two to three years old, with five sets of big blocks: letters with phonics sounds, numbers one to ten with counting, colours, shapes, and animals with their sounds. In Explore, a child taps a block or its picture to hear it spoken and steps through the set. In Find it, the child matches a spoken item to one of two or three blocks and collects stars. Bright toy-block look, large tap targets, spoken audio, no reading needed. Also called an ABC and 123 learning game or preschool matching game.">
+<meta name="claude:search" content="A first-learning game for toddlers around two to three years old, with eleven sets of big blocks: letters with phonics sounds, numbers one to ten with counting, colours, shapes, animals with their sounds, the solar system and planets, body parts, feelings, vehicles, fruit and vegetables, and weather. In Explore, a child taps a block or its picture to hear it spoken and steps through the set. In Find it, the child matches a spoken item to one of two or three blocks and collects stars. Bright toy-block look, large tap targets, spoken audio, no reading needed. Also called an ABC and 123 learning game or preschool matching game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
@@ -42,9 +42,11 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
 [hidden] { display: none !important; }
 
 /* ── set picker (for the child) ── */
-.decks { flex: none; display: flex; justify-content: center; gap: 8px; padding: 12px 16px 0; }
+.decks { flex: none; display: flex; gap: 8px; padding: 12px 16px 8px; overflow-x: auto; scrollbar-width: none; }
+.decks::-webkit-scrollbar { display: none; }
+.decks::before, .decks::after { content: ""; margin: auto; }   /* centre when they all fit, scroll when they do not */
 .deck {
-  flex: 1; max-width: 120px; height: 54px; border-radius: 18px;
+  flex: none; width: 64px; height: 54px; border-radius: 18px;
   border: 4px solid var(--ink); background: var(--paper); box-shadow: 0 5px 0 var(--ink);
   font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1;
   display: grid; place-items: center; transition: transform .09s, box-shadow .09s;
@@ -54,7 +56,7 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
 .deck[aria-pressed="true"] { background: var(--ink); color: var(--paper); transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
 
 /* ── grown-up bar ── */
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px 6px; flex: none; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 16px 6px; flex: none; }
 .seg { display: flex; border: 3px solid var(--ink); border-radius: 999px; background: var(--paper); overflow: hidden; }
 .seg button { padding: 6px 14px; font-weight: 800; font-size: 15px; white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
@@ -91,6 +93,9 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
 }
 .glyph.two { font-size: calc(var(--s) * .56); letter-spacing: -.04em; }
 .shape { width: calc(var(--s) * .68); height: calc(var(--s) * .68); fill: #fff; stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; }
+.planet { width: calc(var(--s) * .84); height: calc(var(--s) * .84); }
+.chip .planet { width: 38px; height: 38px; }
+.deck .planet { width: 40px; height: 40px; }
 .pic { font-size: calc(var(--s) * .48); line-height: 1.1; }
 .pic.big { font-size: calc(var(--s) * .62); }
 .shout { font-family: var(--font-display); font-weight: 700; font-size: calc(var(--s) * .2); line-height: 1.5; color: var(--red); }
@@ -180,6 +185,12 @@ button:focus-visible { outline: 4px solid var(--ink); outline-offset: 4px; }
     <svg viewBox="0 0 34 34" fill="currentColor"><path d="M10 4l9 15H1z"/><rect x="18" y="17" width="14" height="14" rx="2"/></svg>
   </button>
   <button class="deck" type="button" data-deck="animals" aria-label="Animals"><span class="emo" aria-hidden="true">🐮</span></button>
+  <button class="deck" type="button" data-deck="space" aria-label="Space and the solar system" id="deck-space"></button>
+  <button class="deck" type="button" data-deck="body" aria-label="My body"><span class="emo" aria-hidden="true">👀</span></button>
+  <button class="deck" type="button" data-deck="feelings" aria-label="Feelings"><span class="emo" aria-hidden="true">😀</span></button>
+  <button class="deck" type="button" data-deck="vehicles" aria-label="Things that go"><span class="emo" aria-hidden="true">🚗</span></button>
+  <button class="deck" type="button" data-deck="food" aria-label="Fruit and vegetables"><span class="emo" aria-hidden="true">🍎</span></button>
+  <button class="deck" type="button" data-deck="weather" aria-label="Weather"><span class="emo" aria-hidden="true">🌧️</span></button>
 </nav>
 
 <header class="bar">
@@ -270,6 +281,61 @@ const ANI = [
   ['Lion','🦁','Roar'],['Owl','🦉','Hoo hoo'],['Snake','🐍','Hiss'],['Mouse','🐭','Squeak']
 ];
 
+
+/* Picture sets. Each row: name, picture, second tile (a picture, or a word to shout), what is said about it,
+   and how to ask for it ("Find the car."). */
+const K = '#1B2452';
+const planet = (r, fill, extra = '', id = '') => `<svg class="planet" viewBox="0 0 100 100" aria-hidden="true">${id ? `<clipPath id="${id}"><circle cx="50" cy="50" r="${r}"/></clipPath>` : ''}<circle cx="50" cy="50" r="${r}" fill="${fill}"/>${id ? `<g clip-path="url(#${id})">${extra}</g>` : extra}<circle cx="50" cy="50" r="${r}" fill="none" stroke="${K}" stroke-width="3"/></svg>`;
+const SPC = [
+  ['Sun', `<svg class="planet" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#FFB020" stroke-width="7" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path d="M50 9v9" transform="rotate(${a} 50 50)"/>`).join('')}</g><circle cx="50" cy="50" r="27" fill="#FFD21F" stroke="${K}" stroke-width="3"/></svg>`, 'Hot!', 'The Sun is a big, hot star.', 'the Sun'],
+  ['Mercury', planet(22, '#A9A39A', '<circle cx="42" cy="44" r="5" fill="#8A847B"/><circle cx="58" cy="56" r="4" fill="#8A847B"/><circle cx="55" cy="38" r="2.5" fill="#8A847B"/>', 'p-me'), 'Tiny!', 'Mercury is the smallest planet.', 'Mercury'],
+  ['Venus', planet(31, '#F2C66B', '<path d="M10 40q40 10 80-2M10 56q40 10 80-4" fill="none" stroke="#E0A545" stroke-width="6"/>', 'p-ve'), 'Hottest!', 'Venus is the hottest planet.', 'Venus'],
+  ['Earth', planet(33, '#3B8BEA', '<path d="M24 36q10-12 22-6 6 6-2 12-4 10-12 6-10-4-8-12zM54 54q12-6 22 2 4 10-6 18-10 4-14-6-4-8-2-14zM58 22q10-2 16 6-8 6-16-6z" fill="#3DB667"/>', 'p-ea'), 'Home!', 'We live on Earth.', 'Earth'],
+  ['Moon', `<svg class="planet" viewBox="0 0 100 100" aria-hidden="true"><path d="M62 14a38 38 0 1 0 22 54A32 32 0 0 1 62 14z" fill="#F4F1E4" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="52" r="4" fill="#D5D0BE"/><circle cx="52" cy="72" r="3" fill="#D5D0BE"/></svg>`, 'Night!', 'The Moon shines at night.', 'the Moon'],
+  ['Mars', planet(27, '#E0532F', '<path d="M30 52q12-8 22 2 10 6 22-4v14H30z" fill="#B93C1E"/><ellipse cx="50" cy="24" rx="12" ry="4" fill="#fff"/>', 'p-ma'), 'Red!', 'Mars is the red planet.', 'Mars'],
+  ['Jupiter', planet(42, '#F0C89A', '<path d="M0 30h100M0 62h100" stroke="#C9773B" stroke-width="9"/><path d="M0 46h100M0 78h100" stroke="#E2A066" stroke-width="5"/><ellipse cx="64" cy="62" rx="9" ry="6" fill="#D2452C"/>', 'p-ju'), 'Biggest!', 'Jupiter is the biggest planet.', 'Jupiter'],
+  ['Saturn', `<svg class="planet" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="50" rx="47" ry="13" fill="none" stroke="#C9A15A" stroke-width="6" transform="rotate(-18 50 50)"/><circle cx="50" cy="50" r="27" fill="#F1D58A" stroke="${K}" stroke-width="3"/><path d="M5.300 64.524A47 13 -18 0 0 94.700 35.476" fill="none" stroke="#C9A15A" stroke-width="6"/></svg>`, 'Rings!', 'Saturn has big rings.', 'Saturn'],
+  ['Uranus', planet(34, '#9EE3E6', '<path d="M50 10v80" stroke="#6CC5CC" stroke-width="5"/>', 'p-ur'), 'Icy!', 'Uranus is icy cold.', 'Uranus'],
+  ['Neptune', planet(33, '#3457D5', '<path d="M14 42q36 10 72-4M14 62q36 8 72-2" fill="none" stroke="#6C8BF0" stroke-width="5"/>', 'p-ne'), 'Windy!', 'Neptune is blue and very windy.', 'Neptune'],
+  ['Star', '⭐', 'Twinkle!', 'Stars twinkle in the night sky.', 'the star'],
+  ['Rocket', '🚀', 'Whoosh!', 'A rocket flies up to space.', 'the rocket']
+];
+const BOD = [
+  ['Eyes','👀','🌈','I see with my eyes.','the eyes'],['Ears','👂','🎵','I hear with my ears.','the ear'],['Nose','👃','🌸','I smell with my nose.','the nose'],
+  ['Mouth','👄','🍎','I eat with my mouth.','the mouth'],['Teeth','🦷','🪥','I brush my teeth.','the tooth'],['Tongue','👅','🍦','I taste with my tongue.','the tongue'],
+  ['Hands','👐','👏','I clap my hands.','the hands'],['Arm','💪','🤗','I hug with my arms.','the arm'],['Leg','🦵','🏃','I run with my legs.','the leg'],['Foot','🦶','👟','I walk with my feet.','the foot']
+];
+const FEEL = [
+  ['Happy','😀','🎈','I feel happy when I play.','the happy face'],['Sad','😢','🧸','When I feel sad, I ask for a hug.','the sad face'],
+  ['Angry','😠','🌬️','When I feel angry, I take a big breath.','the angry face'],['Scared','😨','🤗','When I feel scared, I find a grown-up.','the scared face'],
+  ['Surprised','😮','🎁','A present! What a surprise!','the surprised face'],['Sleepy','😴','🛏️','When I feel sleepy, I go to bed.','the sleepy face'],
+  ['Silly','🤪','🤡','I feel silly when I make funny faces.','the silly face'],['Loved','🥰','❤️','I feel loved when we cuddle.','the loved face']
+];
+const GO = [
+  ['Car','🚗','Vroom!'],['Bus','🚌','Beep beep!'],['Train','🚂','Choo choo!'],['Plane','✈️','Zoom!'],['Boat','⛵','Splash!'],['Bike','🚲','Ding ding!'],
+  ['Truck','🚚','Honk honk!'],['Fire engine','🚒','Nee naw!'],['Tractor','🚜','Chug chug!'],['Helicopter','🚁','Whirr!'],['Ambulance','🚑','Wee woo!'],['Digger','🚧','Dig dig!']
+].slice(0, 11).map(r => [...r, `The ${r[0].toLowerCase()} goes, ${r[2]}`, 'the ' + r[0].toLowerCase()]);
+const FOOD = [
+  ['Apple','🍎','Fruit','an'],['Banana','🍌','Fruit'],['Orange','🍊','Fruit','an'],['Grapes','🍇','Fruit',''],['Strawberry','🍓','Fruit'],['Watermelon','🍉','Fruit'],['Pear','🍐','Fruit'],
+  ['Carrot','🥕','Vegetable'],['Broccoli','🥦','Vegetable',''],['Corn','🌽','Vegetable',''],['Potato','🥔','Vegetable'],['Cucumber','🥒','Vegetable']
+].map(([n, e, k, a = 'a']) => [n, e, k, a === '' ? (n === 'Grapes' ? 'Grapes are fruit.' : `${n} is a vegetable.`) : `${a === 'an' ? 'An' : 'A'} ${n.toLowerCase()} is a ${k.toLowerCase()}.`, 'the ' + n.toLowerCase()]);
+const WEA = [
+  ['Sunny','☀️','🧢','It is sunny. I wear my hat.','the sunny one'],['Rainy','🌧️','☂️','It is rainy. I take my umbrella.','the rainy one'],['Cloudy','☁️','🌥️','It is cloudy. The sun is hiding.','the cloudy one'],
+  ['Windy','🌬️','🪁','It is windy. I fly my kite.','the windy one'],['Snowy','❄️','⛄','It is snowy. I build a snowman.','the snowy one'],['Stormy','⛈️','🏠','It is stormy. I stay inside.','the stormy one'],
+  ['Rainbow','🌈','🎨','A rainbow comes after the rain.','the rainbow'],['Night','🌙','⭐','At night, the moon and stars come out.','the night sky']
+];
+// One recipe for every picture set. shout: the second tile is a word, not a picture.
+const picture = (rows, { shout, bg = 'var(--paper)' } = {}) => {
+  const img = i => rows[i][1][0] === '<' ? rows[i][1] : null;
+  return {
+    n: rows.length, colour: () => bg, label: i => rows[i][0], plainChip: bg === 'var(--paper)',
+    face: i => img(i) || `<span class="pic big" aria-hidden="true">${rows[i][1]}</span>`, chip: i => rows[i][1],
+    pic: i => shout ? `<span class="shout">${rows[i][2]}</span>` : `<span class="pic" aria-hidden="true">${rows[i][2]}</span>`, word: i => rows[i][0],
+    one: i => [rows[i][0] + '.'], more: i => [rows[i][3]], intro: i => [rows[i][0] + '.', rows[i][3]],
+    ask: t => rows[t][0] + '.', yes: t => ['Yes!', rows[t][3]], no: (i, t) => [rows[i][0] + '.', `Find ${rows[t][4]}.`]
+  };
+};
+
 const CYCLE = ['--red', '--blue', '--green', '--purple', '--orange'];
 const cyc = i => `var(${CYCLE[i % CYCLE.length]})`;
 const STAR_GOAL = 5;
@@ -279,7 +345,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Everything worth keeping across a page update lives here (plain JSON).
 let state = {
   v: 2, deck: 'letters', mode: 'explore',
-  at: { letters: 0, numbers: 0, colours: 0, shapes: 0, animals: 0 },
+  at: { letters: 0, numbers: 0, colours: 0, shapes: 0, animals: 0, space: 0, body: 0, feelings: 0, vehicles: 0, food: 0, weather: 0 },
   lower: false, sound: true, phonics: true,
   stars: 0, level: 2, target: 0, choices: [], out: []
 };
@@ -353,7 +419,13 @@ const DECKS = {
     ask: t => ANI[t][0] + '.',
     yes: t => ['Yes!', `The ${ANI[t][0]} says, ${ANI[t][2]}!`],
     no: (i, t) => [`That is the ${ANI[i][0]}.`, `Where is the ${ANI[t][0]}?`]
-  }
+  },
+  space: picture(SPC, { shout: true, bg: '#34408F' }),
+  body: picture(BOD),
+  feelings: picture(FEEL),
+  vehicles: picture(GO, { shout: true }),
+  food: picture(FOOD, { shout: true }),
+  weather: picture(WEA)
 };
 const deck = () => DECKS[state.deck];
 const cur = () => state.at[state.deck];
@@ -542,6 +614,8 @@ function renderAll() {
   $('sound').setAttribute('aria-pressed', state.sound);
   $('phon').setAttribute('aria-pressed', state.phonics);
   document.querySelectorAll('.deck').forEach(b => b.setAttribute('aria-pressed', b.dataset.deck === state.deck));
+  const on = document.querySelector('.deck[aria-pressed="true"]'), nav = on.parentNode;
+  nav.scrollTo({ left: on.offsetLeft - nav.clientWidth / 2 + on.offsetWidth / 2, behavior: reduced ? 'auto' : 'smooth' });
   find ? renderFind() : renderExplore();
 }
 function setMode(m) {
@@ -563,6 +637,7 @@ function setDeck(name) {
 
 function start(saved) {
   if (saved && saved.v === 2 && DECKS[saved.deck]) state = { ...state, ...saved, at: { ...state.at, ...saved.at } };
+  $('deck-space').innerHTML = SPC[7][1];
   buildStrip();
   if (state.mode === 'find' && !state.choices.length) newRound(false);
   renderAll();
